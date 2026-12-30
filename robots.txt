@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://osm-business-club.github.io/beauty-strategy/sitemap.xml
