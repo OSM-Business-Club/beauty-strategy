@@ -5,7 +5,7 @@ window.Attivita = (function () {
   function el(tag, classe, testo) { var e = document.createElement(tag); if (classe) e.className = classe; if (testo) e.textContent = testo; return e; }
   function riempi() {
     var t = ordine[dove], li = document.querySelectorAll('#via li')[dove], c = fin.querySelector('.interno-corpo'), v = fin.querySelector('.interno-vetrina');
-    fin.setAttribute('aria-label', t.nome); v.textContent = ''; var s = li.querySelector('svg').cloneNode(true); s.style.willChange = 'auto'; s.querySelectorAll('.serranda,.buio,.luce').forEach(function (e) { e.removeAttribute('style'); }); v.appendChild(s);
+    fin.setAttribute('aria-label', t.nome); v.textContent = ''; var s = li.querySelector('img').cloneNode(true); s.loading = 'eager'; v.appendChild(s);
     c.textContent = ''; c.scrollTop = 0; fin.querySelector('.interno-tutto').scrollTop = 0;
     var h = el('h2', '', t.nome); h.tabIndex = -1; c.appendChild(h); c.appendChild(el('p', 'interno-intro', t.intro));
     var ol = el('ol'); t.nodi.forEach(function (n) { var x = el('li'); x.appendChild(el('h3', '', n[0])); x.appendChild(el('p', '', n[2])); ol.appendChild(x); }); c.appendChild(ol);
@@ -30,7 +30,7 @@ window.Attivita = (function () {
   return { apri: function (i, f, v) {
     if (!ordine[i]) return f(document.querySelectorAll('#via li')[i].dataset.tipo);
     if (!fin) crea(); dove = porta = i; iscrivi = f; vai = v;
-    var r = document.querySelectorAll('#via li')[i].querySelector('svg').getBoundingClientRect(); fin.style.setProperty('--ox', r.left + r.width * .42 + 'px'); fin.style.setProperty('--oy', r.top + r.height * .72 + 'px');
+    var r = document.querySelectorAll('#via li')[i].querySelector('img').getBoundingClientRect(); fin.style.setProperty('--ox', r.left + r.width * .42 + 'px'); fin.style.setProperty('--oy', r.top + r.height * .72 + 'px');
     document.documentElement.style.overflow = 'hidden'; fin.showModal(); riempi();
   } };
 })();

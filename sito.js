@@ -35,7 +35,7 @@
   var PASSO = 1.8;   // la via: quanti pixel scorre per ogni pixel di rotella (più alto = più veloce)
   var ap = $('.apertura'), tondo = $('#muro-tondo'), pc = $('.perchi'), via = $('#via'), voci = $$('#via li'), sole = $('#sole'), palazzi = $('#palazzi'), corsa = 0, largaVoce = 0, segni = $$('.segno .faccia'), prima = 0, attesa = false, px = 0, py = 0;
   // la via: ogni negozio ricorda i suoi pezzi, così a ogni fotogramma si toccano solo quelli che cambiano davvero
-  var negozi = voci.map(function (li) { return { li: li, su: $$('.serranda', li), buio: $$('.buio', li), luci: $$('.luce', li), testi: $$('p, button', li), o: -1, t: -1, x: 0 }; });
+  var negozi = voci.map(function (li) { return { li: li, testi: $$('p, button', li), o: -1, t: -1, x: 0 }; });
   var alba = document.createElement('div'); alba.className = 'alba'; $('.perchi-fissa').prepend(alba); var facciaSole = $('.faccia', sole), W = 0, topVia = 0;
   function tra(v, a, b) { return Math.min(1, Math.max(0, (v - a) / (b - a))); }
   function morbida(t) { return t * t * (3 - 2 * t); }
@@ -57,9 +57,9 @@
         var x = Math.min(corsa, Math.max(0, -r.top * PASSO)), q = x / corsa; via.style.transform = 'translateX(' + -x + 'px)'; palazzi.style.transform = 'translateX(' + -x * .22 + 'px)';
         alba.style.opacity = tra(q, .08, .85).toFixed(3); var ora = 0; negozi.forEach(function (n, i) { if (n.x - x < W * .5) ora = i; }); if (ora !== qui) { qui = ora; segmenti.forEach(function (b, i) { b.classList.toggle('qui', i === ora); b.classList.toggle('passata', i < ora); }); } sole.style.transform = 'translateY(' + (1 - morbida(tra(q, .02, .8))) * 68 + 'vh)'; facciaSole.style.transform = 'rotate(' + (Math.min(q, .8) - .8) * 450 + 'deg)';
         negozi.forEach(function (n) {
-          var cx = n.x - x + largaVoce / 2; if (cx < -largaVoce || cx > W + largaVoce) return;
+          var cx = n.x - x + largaVoce / 2; if (cx < -largaVoce || cx > W + largaVoce) { n.o = cx < 0 ? 1 : 0; return; }
           var o = Math.round(morbida(tra(cx, W + largaVoce * .1, Math.max(W * .62, largaVoce * .75))) * 60) / 60, t = Math.round((.25 + .75 * tra(cx, W + largaVoce * .2, Math.max(W * .68, largaVoce * .8))) * 20) / 20;
-          if (o !== n.o) { n.o = o; n.su.forEach(function (e) { e.style.transform = 'scaleY(' + (1 - o) + ')'; }); n.buio.forEach(function (e) { e.style.opacity = .86 - o * .86; }); n.luci.forEach(function (e) { e.style.opacity = e.tagName === 'circle' ? o * .2 : .12 + o * .88; }); }
+          n.o = o;
           if (t !== n.t) { n.t = t; n.testi.forEach(function (e) { e.style.opacity = t; }); }
         });
       }
@@ -74,6 +74,8 @@
   // entrare: si apre l'interno (attivita.js); dall'interno si può andare al modulo con il tipo già scelto
   function iscrivi(tipo) { $('#tipo').value = tipo; $('#tipo').removeAttribute('aria-invalid'); $('#lista').scrollIntoView(); setTimeout(function () { $('#nome').focus({ preventScroll: true }); }, 900); }
   voci.forEach(function (li, i) { li.addEventListener('click', function () { if (window.Attivita) Attivita.apri(i, iscrivi, vai); else iscrivi(li.dataset.tipo); }); });
+  // ciò che serve alla scena 3D (tre.js) per restare agganciata ai testi
+  window.Via = { voci: voci, passo: function () { return largaVoce; }, disegna: disegna, stato: function () { var x = Math.min(corsa, Math.max(0, -pc.getBoundingClientRect().top * PASSO)); return { x0: negozi[0].x - x, q: x / (corsa || 1), luci: negozi.map(function (n) { return Math.max(0, n.o); }) }; } };
   misura(); addEventListener('load', misura);
 
   /* ---------- conto alla rovescia ---------- */

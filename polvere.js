@@ -31,8 +31,8 @@
   // ogni disegno: riquadro [x, y, larghezza, altezza] e come si riempie
   var DISEGNI = {
     viso: { q: [-11, 6, 740, 740], f: function (x) { traccia(x, d('t-viso')); } },
-    data: { q: [0, 0, 1472, 661], f: function (x) { traccia(x, d('t-tre')); x.translate(-200, 0); traccia(x, d('t-quattro')); } },
-    dataAlta: { q: [0, 0, 1000, 1340], f: function (x) { traccia(x, d('t-tre')); x.translate(-662, 680); traccia(x, d('t-quattro')); } },
+    data: { q: [0, 0, 1880, 661], f: function (x) { traccia(x, d('t-tre')); x.save(); x.translate(722, 341); x.scale(.56, .56); traccia(x, d('t-e')); x.restore(); x.translate(206, 0); traccia(x, d('t-quattro')); } },
+    dataAlta: { q: [0, 0, 1000, 1340], f: function (x) { traccia(x, d('t-tre')); x.save(); x.translate(700, 418); x.scale(.42, .42); traccia(x, d('t-e')); x.restore(); x.translate(-662, 680); traccia(x, d('t-quattro')); } },
     attivita: { q: [0, 0, 1000, 860], f: function (x) {   // la vetrina di un'attività
       for (var i = 0; i < 5; i++) { var a = 130 + i * 148, b = 40 + i * 184; x.beginPath(); x.moveTo(a + 6, 50); x.lineTo(a + 142, 50); x.lineTo(b + 176, 270); x.arc(b + 92, 270, 84, 0, Math.PI); x.closePath(); x.fill(); }
       x.beginPath(); x.rect(100, 385, 800, 435); x.rect(165, 445, 390, 260); x.rect(630, 445, 200, 375); x.fill('evenodd');
@@ -71,7 +71,7 @@
   function misura() {
     W = cv.clientWidth; H = cv.clientHeight; dpr = Math.min(devicePixelRatio || 1, 1.5);
     cv.width = W * dpr; cv.height = H * dpr; gl.viewport(0, 0, cv.width, cv.height);
-    var alta = document.documentElement.clientWidth <= 760; cifre.setAttribute('viewBox', alta ? '0 0 1000 1340' : '0 0 1472 661'); $('#posto-quattro').setAttribute('transform', alta ? 'translate(-662 680)' : 'translate(-200 0)');
+    var alta = document.documentElement.clientWidth <= 760; cifre.setAttribute('viewBox', alta ? '0 0 1000 1340' : '0 0 1880 661'); $('#posto-quattro').setAttribute('transform', alta ? 'translate(-662 680)' : 'translate(206 0)'); $('#posto-e').setAttribute('transform', alta ? 'translate(700 418) scale(.42)' : 'translate(722 341) scale(.56)');
     var h = innerHeight, D = data.offsetTop, P = perche.offsetTop, passo = (perche.offsetHeight - h) / 4;
     tappe = [
       { f: 'viso', el: tondo, dal: -1, al: h * .06, c: [BIANCO, CIPRIA] },
