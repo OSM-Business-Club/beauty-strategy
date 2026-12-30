@@ -96,6 +96,7 @@
 
   // dal check-up: #esame=Numeri-42_Prezzi-33… e #tipo=…  I dati stanno dopo il cancelletto, quindi non arrivano a nessun server finché non si invia il modulo
   (function () {
+    if (location.hash === '#academy') { $('#info-academy').checked = true; history.replaceState(null, '', location.pathname + location.search); setTimeout(function () { $('#lista').scrollIntoView(); $('#nome').focus({ preventScroll: true }); }, 400); return; }
     var m = /^#(?=.)(?:esame=([^&]+))?&?(?:tipo=(.+))?$/.exec(location.hash); if (!m) return;
     try { esame = decodeURIComponent(m[1] || '').split('_').map(function (x) { return /^([A-Za-z]+)-(\d{1,3})$/.exec(x); }).filter(Boolean).map(function (x) { return x[1] + ' ' + x[2]; }).join(', '); var t = decodeURIComponent(m[2] || ''); if ([].some.call($('#tipo').options, function (o) { return o.value === t; })) $('#tipo').value = t; } catch (e) {}
     history.replaceState(null, '', location.pathname); aggiorna(); addEventListener('load', function () { setTimeout(function () { document.documentElement.style.scrollBehavior = 'auto'; $('#lista').scrollIntoView(); document.documentElement.style.scrollBehavior = ''; }, 60); });

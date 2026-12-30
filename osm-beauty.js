@@ -1,0 +1,17 @@
+/* OSM BEAUTY: le quattro parole piene di seta che cambiano scorrendo, i cerchi intorno all'impresa */
+(function () {
+  var fermo = matchMedia('(prefers-reduced-motion: reduce)').matches, s = document.getElementById('campi'), fissa = s.firstElementChild, parole = [].slice.call(s.querySelectorAll('.campi-parole b')), testi = [].slice.call(s.querySelectorAll('article')), attesa = false, facce = document.querySelector('.noi-facce');
+  function tra(v, a, b) { return Math.min(1, Math.max(0, (v - a) / (b - a))); } function morbida(t) { return t * t * (3 - 2 * t); }
+  if (!fermo && innerHeight > 480) s.classList.add('guidata-campi');
+  function misura() { var W = s.clientWidth - 2 * parseFloat(getComputedStyle(testi[0].parentNode).paddingLeft || 0); parole.forEach(function (b) { b.style.fontSize = '100px'; var w = b.offsetWidth; b.style.fontSize = Math.min(W / w * 99, innerHeight * .5) + 'px'; }); disegna(); }
+  function disegna() {
+    attesa = false; if (!fermo && scrollY < innerHeight) facce.style.transform = 'translateY(' + scrollY * .18 + 'px)';
+    if (!s.classList.contains('guidata-campi')) return; var r = s.getBoundingClientRect(); if (r.top > innerHeight || r.bottom < 0) return;
+    var p = tra(-r.top, 0, r.height - fissa.offsetHeight) * (parole.length - .3) - .15;
+    parole.forEach(function (b, i) { var dentro = i ? morbida(tra(p, i - .22, i + .16)) : 1, fuori = i < parole.length - 1 ? morbida(tra(p, i + .78, i + 1.16)) : 0;
+      b.style.transform = 'translateY(' + ((1 - dentro) - fuori) * 105 + '%)'; b.style.visibility = dentro > 0 && fuori < 1 ? '' : 'hidden';
+      var o = Math.min(i ? tra(p, i, i + .14) : 1, 1 - (i < parole.length - 1 ? tra(p, i + .76, i + .9) : 0)); testi[i].style.opacity = o; testi[i].style.visibility = o > 0 ? '' : 'hidden'; });
+  }
+  addEventListener('scroll', function () { if (!attesa) { attesa = true; requestAnimationFrame(disegna); } }, { passive: true }); addEventListener('resize', misura); if (document.fonts) document.fonts.ready.then(misura); misura();
+  var cer = document.querySelectorAll('.cer'); if (innerWidth <= 760 || innerWidth <= 1020 && innerHeight > innerWidth) new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { [].forEach.call(cer, function (c, i) { setTimeout(function () { c.classList.add('visto'); }, i * 350); }); o.disconnect(); } }, { threshold: .5 }).observe(document.querySelector('.cerchi')); [].forEach.call(document.querySelectorAll('.intorno article'), function (a, i) { new IntersectionObserver(function (e) { if (e[0].isIntersecting || e[0].boundingClientRect.top < 0) { a.classList.add('visto'); cer[i].classList.add('visto'); } }, { rootMargin: '0px 0px -28% 0px' }).observe(a); });
+})();
