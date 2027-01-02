@@ -31,12 +31,26 @@
     var o = new IntersectionObserver(function (e) { if (e[0].isIntersecting || e[0].boundingClientRect.top < 0) { h.classList.add('visto'); o.disconnect(); if (h.closest('.passi') && innerWidth > 1020) $('#crescita').dataset.n = $$('.passi .visto').length; } }, { rootMargin: h.closest('.passi') ? '0px 0px -30% 0px' : '0px 0px -10% 0px' }); o.observe(h);
   });
 
+  /* ---------- salti lunghi: dal menu si arriva subito, con una dissolvenza, senza attraversare tutta la pagina ---------- */
+  function salta(meta, poi) {
+    var radice = document.documentElement, lontano = Math.abs(meta.getBoundingClientRect().top) > innerHeight * 2.5;
+    function vai() { radice.style.scrollBehavior = 'auto'; meta.scrollIntoView(); radice.style.scrollBehavior = ''; }
+    if (!lontano && !fermo) { meta.scrollIntoView(); if (poi) setTimeout(poi, 700); return; }
+    if (fermo || !document.startViewTransition) { vai(); if (poi) poi(); return; }
+    document.startViewTransition(function () { vai(); return new Promise(function (ok) { setTimeout(ok, 60); }); }).finished.then(function () { if (poi) poi(); });
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href^="#"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    var meta = document.getElementById(a.getAttribute('href').slice(1)); if (!meta) return; e.preventDefault();
+    history.pushState(null, '', a.getAttribute('href') === '#inizio' ? location.pathname : a.getAttribute('href')); salta(meta, function () { meta.setAttribute('tabindex', '-1'); meta.focus({ preventScroll: true }); });
+  });
+
   /* ---------- scorrimento: testata, tondo, cifre, galleria ---------- */
   var PASSO = 1.8;   // la via: quanti pixel scorre per ogni pixel di rotella (più alto = più veloce)
-  var ap = $('.apertura'), tondo = $('#muro-tondo'), pc = $('.perchi'), via = $('#via'), voci = $$('#via li'), sole = $('#sole'), palazzi = $('#palazzi'), corsa = 0, largaVoce = 0, segni = $$('.segno .faccia'), prima = 0, attesa = false, px = 0, py = 0;
+  var ap = $('.apertura'), tondo = $('#muro-tondo'), pc = $('.perchi'), via = $('#via'), voci = $$('#via li'), sole = $('#sole'), palazzi = $('#palazzi'), corsa = 0, largaVoce = 0, segni = $$('.segno'), prima = 0, attesa = false, px = 0, py = 0;
   // la via: ogni negozio ricorda i suoi pezzi, così a ogni fotogramma si toccano solo quelli che cambiano davvero
   var negozi = voci.map(function (li) { return { li: li, testi: $$('p, button', li), o: -1, t: -1, x: 0 }; });
-  var alba = document.createElement('div'); alba.className = 'alba'; $('.perchi-fissa').prepend(alba); var facciaSole = $('.faccia', sole), W = 0, topVia = 0;
+  var alba = document.createElement('div'); alba.className = 'alba'; $('.perchi-fissa').prepend(alba); var W = 0;
   function tra(v, a, b) { return Math.min(1, Math.max(0, (v - a) / (b - a))); }
   function morbida(t) { return t * t * (3 - 2 * t); }
   function misura() {
@@ -49,13 +63,13 @@
     var piena = y > ap.offsetHeight - 90; testata.classList.toggle('piena', piena);
     if (Math.abs(y - prima) > 6) { testata.classList.toggle('via', y > 60 && y > prima && !testata.classList.contains('aperto')); prima = y; }
     if (fermo) return;
-    segni.forEach(function (g) { var r = g.parentNode.getBoundingClientRect(); if (r.top < H && r.bottom > 0) g.style.transform = 'rotate(' + (r.top - H / 2) * -.09 + 'deg)'; });   // i visi sullo sfondo girano con lo scorrimento
+    segni.forEach(function (g) { var r = g.parentNode.getBoundingClientRect(); if (r.top < H && r.bottom > 0) g.style.transform = 'rotate(' + ((r.top - H / 2) * -.09).toFixed(2) + 'deg)'; });   // i visi sullo sfondo girano con lo scorrimento
     if (y < H) tondo.style.transform = 'translate(' + px * 18 + 'px,' + py * 18 + 'px)';
     if (corsa) {
       var r = pc.getBoundingClientRect();
       if (r.top < H && r.bottom > 0) {
         var x = Math.min(corsa, Math.max(0, -r.top * PASSO)), q = x / corsa; via.style.transform = 'translateX(' + -x + 'px)'; palazzi.style.transform = 'translateX(' + -x * .22 + 'px)';
-        alba.style.opacity = tra(q, .08, .85).toFixed(3); var ora = 0; negozi.forEach(function (n, i) { if (n.x - x < W * .5) ora = i; }); if (ora !== qui) { qui = ora; segmenti.forEach(function (b, i) { b.classList.toggle('qui', i === ora); b.classList.toggle('passata', i < ora); }); } sole.style.transform = 'translateY(' + (1 - morbida(tra(q, .02, .8))) * 68 + 'vh)'; facciaSole.style.transform = 'rotate(' + (Math.min(q, .8) - .8) * 450 + 'deg)';
+        alba.style.opacity = tra(q, .08, .85).toFixed(3); var ora = 0; negozi.forEach(function (n, i) { if (n.x - x < W * .5) ora = i; }); if (ora !== qui) { qui = ora; segmenti.forEach(function (b, i) { b.classList.toggle('qui', i === ora); b.classList.toggle('passata', i < ora); }); } sole.style.transform = 'translateY(' + (1 - morbida(tra(q, .02, .8))) * 68 + 'vh) rotate(' + (Math.min(q, .8) - .8) * 450 + 'deg)';
         negozi.forEach(function (n) {
           var cx = n.x - x + largaVoce / 2; if (cx < -largaVoce || cx > W + largaVoce) { n.o = cx < 0 ? 1 : 0; return; }
           var o = Math.round(morbida(tra(cx, W + largaVoce * .1, Math.max(W * .62, largaVoce * .75))) * 60) / 60, t = Math.round((.25 + .75 * tra(cx, W + largaVoce * .2, Math.max(W * .68, largaVoce * .8))) * 20) / 20;
@@ -65,17 +79,17 @@
       }
     }
   }
-  function chiedi() { if (!attesa) { attesa = true; requestAnimationFrame(disegna); } }
+  function chiedi() { if (!attesa) { attesa = true; requestAnimationFrame(function () { if (attesa) disegna(); }); } }
   addEventListener('scroll', chiedi, { passive: true }); addEventListener('resize', misura);
   addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse' || scrollY > innerHeight) return; px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; chiedi(); }, { passive: true });
   // la barra in basso: undici tappe, si clicca per arrivare davanti a quella porta
   var tappe = $('#tappe'), segmenti = voci.map(function (li, i) { var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<span></span>'; b.firstChild.textContent = $('h3', li).textContent; b.addEventListener('click', function () { vai(i); }); tappe.appendChild(b); return b; }), qui = -1;
   function vai(i) { if (corsa) { var meta = Math.min(corsa, Math.max(0, negozi[i].x + largaVoce / 2 - W * .45)); scrollTo({ top: pc.getBoundingClientRect().top + scrollY + meta / PASSO, behavior: fermo ? 'auto' : 'smooth' }); } else via.scrollTo({ left: voci[i].offsetLeft - 20 }); }
   // entrare: si apre l'interno (attivita.js); dall'interno si può andare al modulo con il tipo già scelto
-  function iscrivi(tipo) { $('#tipo').value = tipo; $('#tipo').removeAttribute('aria-invalid'); $('#lista').scrollIntoView(); setTimeout(function () { $('#nome').focus({ preventScroll: true }); }, 900); }
+  function iscrivi(tipo) { $('#tipo').value = tipo; $('#tipo').removeAttribute('aria-invalid'); salta($('#lista'), function () { $('#nome').focus({ preventScroll: true }); }); }
   voci.forEach(function (li, i) { li.addEventListener('click', function () { if (window.Attivita) Attivita.apri(i, iscrivi, vai); else iscrivi(li.dataset.tipo); }); });
   // ciò che serve alla scena 3D (tre.js) per restare agganciata ai testi
-  window.Via = { voci: voci, passo: function () { return largaVoce; }, disegna: disegna, stato: function () { var x = Math.min(corsa, Math.max(0, -pc.getBoundingClientRect().top * PASSO)); return { x0: negozi[0].x - x, q: x / (corsa || 1), luci: negozi.map(function (n) { return Math.max(0, n.o); }) }; } };
+  window.Via = { voci: voci, passo: function () { return largaVoce; }, disegna: function () { if (attesa) disegna(); }, stato: function () { var x = Math.min(corsa, Math.max(0, -pc.getBoundingClientRect().top * PASSO)); return { x0: negozi[0].x - x, q: x / (corsa || 1), luci: negozi.map(function (n) { return Math.max(0, n.o); }) }; } };
   misura(); addEventListener('load', misura);
 
   /* ---------- conto alla rovescia ---------- */

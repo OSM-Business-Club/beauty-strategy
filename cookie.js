@@ -36,5 +36,5 @@
   window.BeautyCookie = { quando: function (k, fn) { attese.push({ k: k, fn: fn }); applica(); }, preferenze: preferenze };
   document.addEventListener('click', function (e) { if (e.target.closest('[data-cookie]')) preferenze(); });
   // con soli strumenti tecnici l'avviso aspetta la fine dell'ingresso, per non coprire il titolo
-  if (chiavi.length || !document.querySelector('.apertura')) mostra(); else setTimeout(mostra, 4200);
+  if (chiavi.length || !document.querySelector('.apertura')) mostra(); else setTimeout(mostra, 3400);
 })();

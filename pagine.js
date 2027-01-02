@@ -11,6 +11,7 @@
   // le quattro aree di OSM Beauty: se ne apre una alla volta
   var aree = [].slice.call(document.querySelectorAll('#aree article'));
   aree.forEach(function (a) { a.addEventListener('click', function (e) { if (e.target.closest('a')) return; aree.forEach(function (x) { x.classList.toggle('aperta', x === a); x.querySelector('button').setAttribute('aria-expanded', x === a); }); }); });
-  var visi = [].slice.call(document.querySelectorAll('.segno .faccia'));
-  addEventListener('scroll', function () { var y = scrollY; if (Math.abs(y - prima) > 6) { t.classList.toggle('via', y > 120 && y > prima && !t.classList.contains('aperto')); prima = y; } if (!fermo) visi.forEach(function (g) { g.style.transform = 'rotate(' + y * .06 + 'deg)'; }); }, { passive: true });
+  var visi = [].slice.call(document.querySelectorAll('.segno'));
+  var attesa = false; addEventListener('scroll', function () { if (!attesa) { attesa = true; requestAnimationFrame(passo); } }, { passive: true });
+  function passo() { attesa = false; var y = scrollY; if (Math.abs(y - prima) > 6) { t.classList.toggle('via', y > 120 && y > prima && !t.classList.contains('aperto')); prima = y; } if (!fermo) visi.forEach(function (g) { g.style.transform = 'rotate(' + y * .06 + 'deg)'; }); }
 })();

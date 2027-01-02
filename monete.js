@@ -2,7 +2,7 @@
    Senza WebGL, o con "riduci movimento", resta il conto scritto: le informazioni non si perdono. */
 (function () {
   var sez = document.querySelector('.c60'); if (!sez || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var cv = document.getElementById('monete'), gl = cv.getContext('webgl', { alpha: true, antialias: true });
+  var cv = document.getElementById('monete'), gl = cv.getContext('webgl', { alpha: true, antialias: true, stencil: false });
   if (!gl) return;
   var V = [
     'attribute vec3 p,n;uniform mat3 R;uniform vec3 T;uniform vec4 cam;uniform float S;varying vec3 N,O,P;',
@@ -19,17 +19,22 @@
     'vec3 v=normalize(vec3(0.,0.,cz)-P);vec3 rf=reflect(-v,n);float l=luce(rf);float d=clamp(dot(n,normalize(vec3(-.4,.8,.6))),0.,1.);',
     'float fr=pow(1.-clamp(dot(n,v),0.,1.),3.);vec3 c=mix(scuro,chiaro,clamp(d*.55+l*.6,0.,1.));c=mix(c,vec3(1.),clamp(l*l*.55+fr*.25,0.,.85));c*=.86+rilievo*.2;',
     'gl_FragColor=vec4(c,1.);}'].join('\n');
-  function sh(t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; }
-  var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, V)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, F)); gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+  function sh(t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }
+  // le monete si preparano dopo l'apertura della pagina, nei momenti liberi: finché non sono pronte c'è già tutto il testo
+  var pr = null, U = {}, pronte = false, nv = 0, attesa = gl.getExtension('KHR_parallel_shader_compile');
+  function prepara() {
+    if (pr) return; pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, V)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, F)); gl.linkProgram(pr);
+    (function aspetta() { if (attesa && !gl.getProgramParameter(pr, attesa.COMPLETION_STATUS_KHR)) return setTimeout(aspetta, 40); if (gl.getProgramParameter(pr, gl.LINK_STATUS)) accendi(); })();
+  }
+  function accendi() {
   gl.useProgram(pr); gl.enable(gl.DEPTH_TEST);
   // profilo della moneta (raggio, altezza, normale) fatto girare attorno all'asse
-  var prof = [[0, .075, 0, 1], [.84, .075, 0, 1], [.87, .1, -.5, .87], [.93, .1, .2, .98], [1, .07, .8, .6], [1, -.07, .8, -.6], [.93, -.1, .2, -.98], [.87, -.1, -.5, -.87], [.84, -.075, 0, -1], [0, -.075, 0, -1]], G = 72, v = [];
+  var prof = [[0, .075, 0, 1], [.84, .075, 0, 1], [.87, .1, -.5, .87], [.93, .1, .2, .98], [1, .07, .8, .6], [1, -.07, .8, -.6], [.93, -.1, .2, -.98], [.87, -.1, -.5, -.87], [.84, -.075, 0, -1], [0, -.075, 0, -1]], G = 48, v = [];
   function pt(i, a) { var q = prof[i], c = Math.cos(a), s = Math.sin(a); return [q[0] * c, q[1], q[0] * s, q[2] * c, q[3], q[2] * s]; }
   for (var i = 0; i < prof.length - 1; i++) for (var k = 0; k < G; k++) { var a = k / G * 6.28319, b = (k + 1) / G * 6.28319; [[i, a], [i, b], [i + 1, a], [i + 1, a], [i, b], [i + 1, b]].forEach(function (x) { v.push.apply(v, pt(x[0], x[1])); }); }
-  var nv = v.length / 6; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  nv = v.length / 6; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
   ['p', 'n'].forEach(function (x, i) { var l = gl.getAttribLocation(pr, x); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 24, i * 12); });
-  var U = {}; 'R T cam S f scuro chiaro cz'.split(' ').forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+  'R T cam S f scuro chiaro cz'.split(' ').forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
   // rilievo della faccia: 1 €
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   function incidi() {
@@ -38,10 +43,11 @@
     x.font = '800 250px Archivo, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('1\u20ac', 256, 270, 300);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   }
-  incidi(); if (document.fonts) document.fonts.load('800 250px Archivo').then(function () { incidi(); avvia(); });
+  incidi(); pronte = true; avvia(); if (document.fonts) document.fonts.load('800 250px Archivo').then(function () { incidi(); avvia(); });
+  }
 
   var GRUPPI = [11, 22, 4, 14], VALORI = [60, 49.18, 27.18, 22.68, 8.68], monete = [], n = 0;
-  for (i = 0; i < 60; i++) {
+  for (var i = 0; i < 60; i++) {
     var strato = 9 - (i / 6 | 0), col = i % 6, an = col / 6 * 6.28319, g = 0, som = 0; while (g < 4 && i >= som + GRUPPI[g]) som += GRUPPI[g++];
     monete.push({ x: Math.cos(an) * 2.35 + (Math.random() - .5) * .12, z: Math.sin(an) * 2.35 + (Math.random() - .5) * .12, y: (strato - 4.5) * .215, giro: Math.random() * 6.28, g: g, rit: g < 4 ? (i - som) / GRUPPI[g] : i - som, a: Math.random() * 6.28, b: Math.random(), c: Math.random() });
   }
@@ -52,14 +58,15 @@
   function morb(t) { return t * t * (3 - 2 * t); }
 
   sez.classList.add('c60-viva');
-  var fissa = sez.querySelector('.c60-fissa'), voci = [].slice.call(sez.querySelectorAll('.c60-passi li')), cifra = document.getElementById('c60-cifra'), W, H, alta, qs = -1, corre = false, vista = false, ultimo = 0, tempo = 0;
-  function misura() { W = fissa.clientWidth; H = fissa.clientHeight; alta = W <= 1020 && H > W * .9 || W <= 760; var d = Math.min(devicePixelRatio || 1, 1.5); cv.width = W * d; cv.height = H * d; gl.viewport(0, 0, cv.width, cv.height); avvia(); }
+  var fissa = sez.querySelector('.c60-fissa'), voci = [].slice.call(sez.querySelectorAll('.c60-passi li')), cifra = document.getElementById('c60-cifra'), W, H, alta, qs = -1, corre = false, vista = false, ultimo = 0, tempo = 0, scritto = -1;
+  function misura() { W = fissa.clientWidth; H = fissa.clientHeight; alta = W <= 1020 && H > W * .9 || W <= 760; var d = Math.min(devicePixelRatio || 1, 1.25); cv.width = W * d; cv.height = H * d; gl.viewport(0, 0, cv.width, cv.height); avvia(); }
   function euro(x) { return x.toFixed(2).replace('.', ','); }
   function giro(ora) {
     var dt = Math.min(50, ora - ultimo) / 1000; ultimo = ora; tempo += dt;
     var q = tra(-sez.getBoundingClientRect().top, 0, sez.offsetHeight - H) * 5; qs = qs < 0 || Math.abs(q - qs) > 2 ? q : qs + (q - qs) * (1 - Math.exp(-dt * 20));
     var passo = Math.min(5, Math.floor(qs + .7)); if (sez.dataset.passo !== String(passo)) { sez.dataset.passo = passo; voci.forEach(function (li, i) { li.classList.toggle('ora', i === passo); li.classList.toggle('fatto', i < passo); }); }
-    var val = 60; for (var g = 0; g < 4; g++) val -= (VALORI[g] - VALORI[g + 1]) * morb(tra(qs, g + .3, g + .95)); cifra.textContent = euro(val);
+    var val = 60; for (var g = 0; g < 4; g++) val -= (VALORI[g] - VALORI[g + 1]) * morb(tra(qs, g + .3, g + .95)); if (val !== scritto) { scritto = val; cifra.textContent = euro(val); }
+    if (!pronte) { if (vista && !document.hidden) requestAnimationFrame(giro); else corre = false; return; }
     var fine = morb(tra(qs, 4.05, 4.75)), scura = fine;
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     var asp = W / H, dist = alta ? 17.5 : 12.5, fuoco = alta ? Math.min(2.5, 4.1 * asp) : 2.6;
@@ -84,7 +91,8 @@
     if (vista && !document.hidden) requestAnimationFrame(giro); else corre = false;
   }
   function avvia() { if (!corre && vista) { corre = true; ultimo = performance.now(); requestAnimationFrame(giro); } }
-  new IntersectionObserver(function (e) { vista = e[0].isIntersecting; avvia(); }, { rootMargin: '10% 0px' }).observe(sez);
+  new IntersectionObserver(function (e) { vista = e[0].isIntersecting; if (vista) prepara(); avvia(); }, { rootMargin: '10% 0px' }).observe(sez);
   document.addEventListener('visibilitychange', avvia); addEventListener('resize', misura); misura();
+  function presto() { setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(prepara, { timeout: 3000 }); else prepara(); }, 2600); } if (document.readyState === 'complete') presto(); else addEventListener('load', presto);
   cv.addEventListener('webglcontextlost', function () { vista = false; sez.classList.remove('c60-viva'); });
 })();
