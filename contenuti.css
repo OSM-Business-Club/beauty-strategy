@@ -205,3 +205,5 @@
 main > section[id] { scroll-margin-top: -84px; }
 /* a menu aperto l’avviso cookie si fa da parte, poi torna */
 body:has(.testata.aperto) .ck-avviso { display: none; }
+/* nelle pagine interne il logo c’è da subito: il ritardo serve solo all’ingresso della home */
+.js .interna #testata .logo { animation: none; }
